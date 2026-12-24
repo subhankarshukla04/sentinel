@@ -1,67 +1,55 @@
 # Sentinel
 
-A safeguards / social-license screen for the buy-side carbon DD workflow.
+Before someone buys carbon credits from a forest project, they should know if the project has a land dispute, a lawsuit or bad press behind it. Sentinel does that first check. You give it a project name and its coordinates, and it gives back a green, amber or red scorecard with a link behind each finding.
 
-Sits next to the carbon-accounting stack (registries, VVBs, raters) and covers the surface that stack doesn't touch: Indigenous consent, NGO complaints, and active climate litigation — the headline-risk vector that hits a project *after* its credits have already cleared methodology review, and that lands on the buyer, not the registry.
+It's a first look that tells you where to dig. It isn't a verdict on a project.
 
-First-line evaluation, evidence-cited, IC-memo-ready.
+## What it checks
 
-## What it screens
+- Indigenous territory that overlaps the site, from Native Land Digital
+- News, from GDELT and Google News. An article only counts against a project if it has a topic word (like land or eviction) and a claim word (like lawsuit or alleged).
+- Known lawsuits and NGO reports, from a list I keep by hand in `data/known_risks.json`
+- The country's corruption score, from Transparency International's 2024 index
+- The carbon registry entry, environmental flags and a consent checklist
 
-Given a project name + coordinates, Sentinel returns a traffic-light scorecard in ~3 seconds. Every signal is cited.
+If you add an OpenRouter key, a model writes a short memo from those findings. Without the key you still get the full scorecard. The colour comes from fixed rules and not from the model.
 
-- **FPIC overlay** — Indigenous-territory intersection (Native Land Digital)
-- **Adverse press** — multilingual coverage against the project (GDELT 2.0)
-- **Active litigation** — climate cases naming the project or developer (Sabin Center + curated ledger)
-- **NGO + investigative complaints** — Survival International, FIDH, Mongabay, Climate Home (curated ledger)
-- **Safeguards memo paragraph** — synthesized into IC-memo prose with inline citations (OpenRouter / Sonnet 4.6)
-
-Output is shape-stable and appendable to a project file — every field is either a green / amber / red bucket or a cited source URL. Nothing is editorial; the engine never assigns a rating it can't link to evidence.
-
-## Why a separate surface
-
-Carbon-accounting risk has converged. CCP, the methodology-change-and-requantification procedure, and the rater layer (BeZero, Sylvera, Calyx, Renoster) all triangulate the credits themselves. None of them watch the project's standing in its host community.
-
-That's where the next Cordillera Azul / Kariba / NRT story lands. Sentinel is the screen that catches it before the IC vote.
-
-## Quickstart
+## Run it
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/subhankarshukla04/sentinel.git
+cd sentinel
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # add OPENROUTER_API_KEY
+cp .env.example .env
 python app.py
 ```
 
-http://127.0.0.1:5099
+Open http://127.0.0.1:5099. All the keys in `.env` are optional.
 
-Four pre-loaded projects are real:
+Four real projects are loaded to try: Cordillera Azul and Alto Mayo in Peru, Kariba in Zimbabwe, and Mikoko Pamoja in Kenya, which is there as the clean one. You can also type in any other project.
 
-- **Cordillera Azul REDD+** (Peru, VCS 985) — controversial
-- **Kariba REDD+** (Zimbabwe, VCS 902) — the South Pole exit
-- **Alto Mayo Conservation** (Peru, VCS 934) — contested
-- **Mikoko Pamoja Mangrove** (Kenya, Plan Vivo) — clean control
+## How well it works
 
-Or paste any project's name + coordinates from a PDD into the ad-hoc form. Engine fires the same screen either way.
+I ran it on 15 projects it hadn't seen, and it didn't crash on any of them. Finding the real problems is harder, and the results move with the news.
 
-## Engine
+On 25 December 2026 I ran Northern Rangelands Trust in Kenya again, which isn't in my hand-kept list. It came back red with a score of 16, from two news articles plus two litigation and three NGO findings. An earlier run had given it 11.
 
-Multi-tier resolver. Every external call has a graceful fallback. Every result is shape-stable. Every input is validated.
+Where it falls short:
 
+- The same project can score differently on the same day. Mai Ndombe came back green with 0, and then amber with 3 fifteen minutes later, because the news search returned different articles.
+- It misses projects whose names are written in Chinese.
+- Green means it found nothing. It doesn't mean the project is clean.
+- A check took 5 to 10 seconds when I timed it, and slow news servers make it longer.
+
+`EDGE_BATTLE_REPORT.md` has the full results from the hard cases.
+
+## Tests
+
+```bash
+pytest
 ```
-Flask + HTMX + Tailwind  ──▶  ThreadPoolExecutor (3 parallel calls)
-                                ├─▶ Native Land Digital  (Indigenous overlay)
-                                ├─▶ GDELT 2.0 DOC API    (multilingual news)
-                                └─▶ Curated risk ledger  (litigation + NGO)
-                              ──▶ OpenRouter (Sonnet 4.6) — IC-memo synthesis
-```
 
-94 unit + integration tests. 15 live blind screens on previously-unseen projects: zero crashes. Northern Rangelands Trust (Kenya) — not in the curated ledger, never seen by the engine — returned RED 11 with three adverse articles surfaced from cold news inference (Mongabay, Survival International, FIDH).
+There are 94. The scripts in `scripts/` run live checks against the real news sources, and `blind_5.py` needs the app running first.
 
-See [`ENGINE.md`](./ENGINE.md) for architecture detail and [`STANDARDS.md`](./STANDARDS.md) for the build standard.
-
-## Where this extends
-
-- Curated ledger maintenance — the moat. Has to be hand-tended, like a credit-research desk.
-- Multilingual press scoring — engine already reads it; the ledger doesn't yet weight it.
-- Workspace integration — project file, audit trail, versioned analyst notes.
+`ENGINE.md` explains how the parts fit together.
