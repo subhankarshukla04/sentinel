@@ -40,18 +40,18 @@ returns a usable scorecard.
 
 ## Test results
 
-### Unit + integration suite — 84 tests, 0.47s
+### Unit + integration suite — 94 tests
 ```
 tests/test_app.py         12  (Flask routes, JSON API, validation, error paths)
 tests/test_http.py         7  (retry, backoff, rate-limit handling, malformed responses)
-tests/test_news.py        14  (adverse-tone scoring, dedupe, source merging)
+tests/test_news.py        24  (adverse-tone scoring, dedupe, source merging)
 tests/test_risk.py         8  (curated lookup, fuzzy match, news-inferred classification)
 tests/test_score.py       10  (composite scoring, capping, threshold boundaries)
 tests/test_synth.py        5  (LLM call, missing key, exception handling)
 tests/test_territory.py    7  (multi-tier resolution, coverage flags, opt-in Overpass)
 tests/test_validation.py  21  (lat/lng range, name length, unicode, edge cases)
 ─────────────────────────
-Total                     84   ✅ all pass
+Total                     94   ✅ all pass
 ```
 
 ### Live battle test — 16 real-world scenarios, 0 crashes
@@ -99,7 +99,7 @@ Mix of: 4 known-controversial projects, 6 ad-hoc real projects not in the curate
 ```bash
 cd sentinel
 source .venv/bin/activate
-python -m pytest tests/                 # 84 unit + integration tests
+python -m pytest tests/                 # 94 unit + integration tests
 python scripts/live_battle_test.py      # 16 real scenarios + edge cases
 python scripts/fuzz_test.py             # 25-call adversarial fuzz
 ```
